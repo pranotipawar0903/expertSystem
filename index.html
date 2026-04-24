@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plant Disease Diagnosis Expert System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#08100b;--bg-soft:rgba(14,25,17,.9);--panel:rgba(15,30,19,.76);--panel-strong:rgba(19,37,24,.92);--panel-border:rgba(173,218,143,.18);--text:#eff7e8;--muted:#abc1ab;--accent:#d8a84a;--accent-2:#78b16d;--accent-3:#5b7f36;--danger:#df7b5f;--warning:#d8a84a;--success:#75c987;--shadow:0 22px 60px rgba(0,0,0,.35);--mesh-1:rgba(103,164,82,.22);--mesh-2:rgba(216,168,74,.16);--mesh-3:rgba(126,88,56,.18);--card-radius:26px}
+    body.light{color-scheme:light;--bg:#eef4e6;--bg-soft:rgba(246,249,241,.9);--panel:rgba(255,255,252,.8);--panel-strong:rgba(255,252,245,.92);--panel-border:rgba(67,102,58,.13);--text:#162218;--muted:#516456;--accent:#aa7423;--accent-2:#3d7e4f;--accent-3:#5c7d39;--danger:#b85a4d;--warning:#a76e1d;--success:#2f8b52;--shadow:0 22px 48px rgba(80,92,70,.16);--mesh-1:rgba(80,136,69,.16);--mesh-2:rgba(189,141,58,.13);--mesh-3:rgba(126,88,56,.1)}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:"DM Sans",sans-serif}body{position:relative;overflow-x:hidden;transition:background .45s ease,color .35s ease}
+    body::before,body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0}
+    body::before{background:radial-gradient(circle at 15% 20%,var(--mesh-1),transparent 26%),radial-gradient(circle at 80% 18%,var(--mesh-2),transparent 24%),radial-gradient(circle at 70% 70%,var(--mesh-3),transparent 26%),linear-gradient(135deg,rgba(8,16,11,.96),rgba(17,31,20,.92));animation:driftMesh 16s ease-in-out infinite alternate}
+    body.light::before{background:radial-gradient(circle at 15% 20%,var(--mesh-1),transparent 26%),radial-gradient(circle at 80% 18%,var(--mesh-2),transparent 24%),radial-gradient(circle at 70% 70%,var(--mesh-3),transparent 26%),linear-gradient(135deg,rgba(235,242,229,.97),rgba(244,248,238,.92))}
+    body::after{background-image:radial-gradient(circle at center,rgba(255,255,255,.08) 0 1px,transparent 1px),radial-gradient(circle at center,rgba(255,255,255,.06) 0 1px,transparent 1px),radial-gradient(circle at center,rgba(255,255,255,.04) 0 1px,transparent 1px);background-size:160px 160px,220px 220px,280px 280px;background-position:0 0,60px 40px,120px 120px;opacity:.12}
+    .leaf-layer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}.leaf{position:absolute;top:-10vh;width:18px;height:18px;opacity:.2;border-radius:2px 14px;background:linear-gradient(135deg,rgba(129,189,107,.8),rgba(216,168,74,.45));box-shadow:0 0 20px rgba(104,162,82,.18);animation:floatLeaf linear infinite;transform:rotate(25deg);filter:blur(.2px)}
+    .app-shell{position:relative;z-index:1;width:min(1380px,calc(100% - 32px));margin:28px auto;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,.95fr);gap:24px;align-items:start;animation:fadeRise .8s ease both}
+    .main-panel,.side-panel{background:var(--panel);border:1px solid var(--panel-border);backdrop-filter:blur(22px);border-radius:30px;box-shadow:var(--shadow)}.main-panel{padding:28px}.side-panel{padding:24px;position:sticky;top:20px}
+    .topbar{display:flex;gap:18px;justify-content:space-between;align-items:flex-start;margin-bottom:22px}.eyebrow{display:inline-flex;align-items:center;gap:10px;padding:9px 14px;border-radius:999px;background:rgba(216,168,74,.12);color:var(--accent);font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px}
+    h1,h2,h3{font-family:"Playfair Display",serif;margin:0;line-height:1.05}h1{font-size:clamp(2.2rem,4vw,4rem);max-width:12ch}.hero-copy p,.sidebar-copy,.section-copy,.step-subtitle,.muted{color:var(--muted)}.hero-copy p{margin:12px 0 0;max-width:60ch;font-size:1rem;line-height:1.7}
+    .controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.toggle-btn,.button,.icon-button{border:1px solid var(--panel-border);background:rgba(255,255,255,.04);color:var(--text);border-radius:16px;cursor:pointer;transition:transform .25s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease;font:inherit}
+    .toggle-btn:hover,.button:hover,.icon-button:hover,.crop-card:hover,.symptom-item:hover{transform:translateY(-2px);border-color:rgba(216,168,74,.35);box-shadow:0 14px 30px rgba(0,0,0,.12)}.toggle-btn{padding:12px 16px;display:inline-flex;align-items:center;gap:10px;min-width:138px;justify-content:center}
+    .progress-wrap{margin:28px 0 24px;padding:20px;border-radius:var(--card-radius);background:var(--bg-soft);border:1px solid var(--panel-border)}.progress-meta{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px;font-size:.95rem}
+    .progress-track{width:100%;height:14px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}.progress-fill{height:100%;width:33%;border-radius:inherit;background:linear-gradient(90deg,var(--accent-2),var(--accent),#f0c970);box-shadow:0 0 25px rgba(216,168,74,.25);transition:width .45s ease}
+    .step-panel{background:var(--panel-strong);border:1px solid var(--panel-border);border-radius:30px;padding:28px;min-height:520px;position:relative;overflow:hidden}.step-panel::before{content:"";position:absolute;inset:auto -40px -60px auto;width:240px;height:240px;background:radial-gradient(circle at center,rgba(216,168,74,.12),transparent 70%);pointer-events:none}
+    .step-content{display:none;animation:fadeSlide .5s ease both;position:relative;z-index:1}.step-content.active{display:block}.step-header{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:24px}.step-title{font-size:clamp(1.6rem,2.4vw,2.5rem);margin-bottom:8px}
+    .crop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}.crop-card{padding:18px;border-radius:24px;border:1px solid var(--panel-border);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));cursor:pointer;text-align:left;transition:transform .25s ease,background .25s ease,border-color .25s ease;min-height:165px;display:flex;flex-direction:column;justify-content:space-between}
+    .crop-card.selected{border-color:rgba(216,168,74,.65);background:linear-gradient(180deg,rgba(216,168,74,.16),rgba(120,177,109,.12))}.crop-icon{font-size:2rem;margin-bottom:14px}.crop-name{font-size:1.05rem;font-weight:700;margin-bottom:6px}.crop-desc{color:var(--muted);line-height:1.5;font-size:.93rem}
+    .nav-row{display:flex;justify-content:space-between;gap:12px;margin-top:24px;flex-wrap:wrap}.button{padding:13px 18px;min-width:140px;font-weight:700}.button.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#102013;border-color:transparent}.button.ghost{background:rgba(255,255,255,.04)}.button:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+    .search-wrap{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--panel-border);border-radius:18px;background:rgba(255,255,255,.03);margin-bottom:18px}.search-wrap input,.export-box textarea{width:100%;background:transparent;border:none;outline:none;color:var(--text);font:inherit}
+    .symptom-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:16px;color:var(--muted);flex-wrap:wrap}.symptom-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-height:320px;overflow:auto;padding-right:4px}
+    .symptom-item{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:18px;border:1px solid var(--panel-border);background:rgba(255,255,255,.03);transition:transform .25s ease,background .25s ease,border-color .25s ease;cursor:pointer}.symptom-item input{margin-top:4px;accent-color:var(--accent);transform:scale(1.1)}.symptom-item strong{display:block;margin-bottom:5px}.symptom-item span{color:var(--muted);font-size:.9rem;line-height:1.45}
+    .results-grid{display:grid;gap:16px}.result-card{padding:22px;border-radius:24px;border:1px solid var(--panel-border);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));animation:revealCard .55s ease both}.result-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap}
+    .disease-name{font-size:clamp(1.35rem,2vw,2rem);margin-bottom:8px}.badge-row{display:flex;gap:10px;flex-wrap:wrap}.badge{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;font-size:.85rem;font-weight:700;letter-spacing:.02em;border:1px solid transparent}
+    .badge.severity-mild{background:rgba(117,201,135,.12);color:var(--success);border-color:rgba(117,201,135,.25)}.badge.severity-moderate{background:rgba(216,168,74,.12);color:var(--warning);border-color:rgba(216,168,74,.25)}.badge.severity-severe{background:rgba(223,123,95,.12);color:var(--danger);border-color:rgba(223,123,95,.25)}.badge.cause{background:rgba(255,255,255,.05);color:var(--text);border-color:var(--panel-border)}
+    .meter{width:min(240px,100%)}.meter-label{display:flex;justify-content:space-between;gap:12px;font-size:.92rem;margin-bottom:8px;color:var(--muted)}.meter-track{width:100%;height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}.meter-fill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--accent-2),var(--accent));transition:width .9s cubic-bezier(.22,.61,.36,1)}
+    .result-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}.info-block{padding:16px;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}.info-block h4{margin:0 0 10px;font-size:.92rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}.info-block p,.info-block li{color:var(--text);line-height:1.65;margin:0}.info-block ol,.info-block ul{margin:0;padding-left:18px}
+    .results-actions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}.empty-state{padding:24px;border:1px dashed var(--panel-border);border-radius:22px;color:var(--muted);line-height:1.7;background:rgba(255,255,255,.02)}
+    .history-list{display:grid;gap:12px;margin-top:18px}.history-card{padding:16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--panel-border);animation:fadeSlide .4s ease both}.history-card strong{display:block;margin-bottom:6px}.history-card span,.history-card small{color:var(--muted);line-height:1.5}.history-chip{display:inline-block;margin-top:10px;padding:6px 10px;border-radius:999px;background:rgba(216,168,74,.12);color:var(--accent);font-size:.8rem;font-weight:700}
+    .side-section+.side-section{margin-top:22px;padding-top:22px;border-top:1px solid var(--panel-border)}.export-box{border:1px solid var(--panel-border);background:rgba(255,255,255,.03);border-radius:18px;padding:14px;margin-top:14px}.export-box textarea{min-height:200px;resize:vertical;line-height:1.55}
+    .legend{display:grid;gap:12px;margin-top:12px}.legend-item{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:.95rem}.legend-item span:last-child{color:var(--muted);text-align:right}.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--panel-border);font-size:.85rem}.hidden{display:none!important}
+    @keyframes driftMesh{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.05) translate3d(1.5%,-1.5%,0)}}@keyframes floatLeaf{0%{transform:translate3d(0,-10vh,0) rotate(20deg)}100%{transform:translate3d(var(--drift,90px),110vh,0) rotate(340deg)}}@keyframes fadeRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}@keyframes revealCard{from{opacity:0;transform:scale(.985) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+    @media (max-width:1080px){.app-shell{grid-template-columns:1fr}.side-panel{position:static}}@media (max-width:760px){.app-shell{width:min(100% - 18px,100%);margin:10px auto 18px;gap:16px}.main-panel,.side-panel,.step-panel,.progress-wrap{border-radius:24px}.main-panel,.side-panel,.step-panel{padding:18px}.topbar,.step-header,.progress-meta{flex-direction:column;align-items:flex-start}.controls,.nav-row,.results-actions{width:100%}.button,.toggle-btn{width:100%;justify-content:center}.crop-grid,.symptom-grid,.result-body{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="leaf-layer" id="leafLayer" aria-hidden="true"></div>
+  <div class="app-shell">
+    <main class="main-panel">
+      <div class="topbar">
+        <div class="hero-copy">
+          <div class="eyebrow">Plant Disease Diagnosis Expert System</div>
+          <h1>Field intelligence for crop health decisions.</h1>
+          <p>Use a rule-based agricultural expert system to match observed symptoms with likely plant diseases, review treatment guidance, and keep a short diagnosis history for rapid field decisions.</p>
+        </div>
+        <div class="controls">
+          <button class="toggle-btn" id="themeToggle" type="button" aria-label="Toggle dark and light mode">🌙 Dark Mode</button>
+        </div>
+      </div>
+      <section class="progress-wrap" aria-label="Wizard progress">
+        <div class="progress-meta">
+          <strong id="progressLabel">Step 1 of 3 — Select a Crop</strong>
+          <span class="muted" id="selectionSummary">No crop selected yet</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </section>
+      <section class="step-panel">
+        <div class="step-content active" id="step-1">
+          <div class="step-header">
+            <div>
+              <h2 class="step-title">Choose the crop under diagnosis</h2>
+              <p class="step-subtitle">Select one crop to load a focused symptom checklist and crop-specific disease rules.</p>
+            </div>
+            <div class="pill" id="selectedCropPill">No crop selected</div>
+          </div>
+          <div class="crop-grid" id="cropGrid"></div>
+          <div class="nav-row">
+            <button class="button ghost" type="button" disabled>Back</button>
+            <button class="button primary" id="toSymptomsBtn" type="button" disabled>Continue to Symptoms</button>
+          </div>
+        </div>
+        <div class="step-content" id="step-2">
+          <div class="step-header">
+            <div>
+              <h2 class="step-title">Mark visible symptoms</h2>
+              <p class="step-subtitle">Use the search box to quickly find matching symptoms for the selected crop. The inference engine will compare your choices against its knowledge base.</p>
+            </div>
+            <div class="pill" id="symptomCropPill">Crop: —</div>
+          </div>
+          <div class="search-wrap"><span>🔎</span><input id="symptomSearch" type="text" placeholder="Search symptoms like spots, wilt, powdery, rot..." autocomplete="off"></div>
+          <div class="symptom-meta">
+            <span id="symptomCountLabel">0 symptoms available</span>
+            <span id="selectedCountLabel">0 selected</span>
+          </div>
+          <div class="symptom-grid" id="symptomGrid"></div>
+          <div class="nav-row">
+            <button class="button ghost" id="backToCropsBtn" type="button">Back</button>
+            <button class="button primary" id="diagnoseBtn" type="button" disabled>Run Diagnosis</button>
+          </div>
+        </div>
+        <div class="step-content" id="step-3">
+          <div class="step-header">
+            <div>
+              <h2 class="step-title">Diagnosis dashboard</h2>
+              <p class="step-subtitle">Top-matching diseases are ranked by symptom confidence. Review cause, severity, treatment, and prevention before taking field action.</p>
+            </div>
+            <div class="pill" id="resultsCropPill">Crop: —</div>
+          </div>
+          <div id="resultsContainer" class="results-grid"></div>
+          <div class="results-actions">
+            <button class="button ghost" id="backToSymptomsBtn" type="button">Adjust Symptoms</button>
+            <button class="button primary" id="restartBtn" type="button">Diagnose Again</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <aside class="side-panel">
+      <section class="side-section">
+        <h2>Recent Diagnoses</h2>
+        <p class="sidebar-copy">The last five diagnosis sessions are stored locally in this browser for quick recall.</p>
+        <div id="historyList" class="history-list"></div>
+      </section>
+      <section class="side-section">
+        <h2>Export Report</h2>
+        <p class="sidebar-copy">Generate a plain-text diagnosis report you can copy into notes, field logs, or messages.</p>
+        <button class="button primary" id="exportBtn" type="button">Generate Report</button>
+        <div class="export-box"><textarea id="reportOutput" readonly placeholder="Run a diagnosis, then generate a report."></textarea></div>
+        <div class="results-actions"><button class="button ghost" id="copyReportBtn" type="button">Copy Report</button></div>
+      </section>
+      <section class="side-section">
+        <h2>Scoring Guide</h2>
+        <p class="sidebar-copy">The system uses forward-chaining rules and symptom overlap to estimate confidence.</p>
+        <div class="legend">
+          <div class="legend-item"><span>Mild</span><span>Confidence below 55%</span></div>
+          <div class="legend-item"><span>Moderate</span><span>Confidence from 55% to 79%</span></div>
+          <div class="legend-item"><span>Severe</span><span>Confidence 80% or above</span></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <script type="application/json" id="legacy-inline-script">
+    const cropData = [
+      { id: "tomato", name: "Tomato", icon: "🍅", description: "Warm-season fruit crop vulnerable to fungal blights, wilts, and leaf disorders." },
+      { id: "wheat", name: "Wheat", icon: "🌾", description: "Cereal crop affected by rusts, smuts, and leaf diseases during humid conditions." },
+      { id: "rice", name: "Rice", icon: "🌾", description: "Water-loving staple susceptible to blast, blight, sheath infections, and nutrient stress." },
+      { id: "grape", name: "Grape", icon: "🍇", description: "Vine crop sensitive to downy mildew, powdery growth, and fruit rots in dense canopies." },
+      { id: "potato", name: "Potato", icon: "🥔", description: "Tuber crop commonly impacted by blights, scab, wilts, and black lesion diseases." }
+    ];
+
+    const knowledgeBase = {
+      tomato: {
+        symptoms: ["yellow leaves", "brown spots", "leaf lesions", "wilting", "powdery coating", "stem cankers", "root rot", "stunted growth", "fruit rot", "moldy underside", "dark concentric rings", "leaf curl"],
+        diseases: [
+          {
+            name: "Early Blight",
+            cause: "Fungal",
+            description: "A common tomato fungal disease causing concentric dark lesions on older leaves and weakening plant vigor.",
+            symptoms: ["brown spots", "leaf lesions", "yellow leaves", "dark concentric rings", "stunted growth"],
+            treatment: ["Remove heavily infected lower leaves and dispose of them away from the field.", "Apply a recommended fungicide labeled for early blight at the advised interval.", "Improve air circulation by spacing plants and pruning dense foliage."],
+            prevention: ["Rotate away from solanaceous crops for at least two seasons.", "Mulch around plants to reduce soil splash onto leaves.", "Water at the base early in the day to keep foliage dry."]
+          },
+          {
+            name: "Powdery Mildew",
+            cause: "Fungal",
+            description: "Creates white powdery growth on leaf surfaces, reducing photosynthesis and causing leaf yellowing.",
+            symptoms: ["powdery coating", "yellow leaves", "stunted growth", "leaf curl"],
+            treatment: ["Prune infected foliage to reduce spore pressure.", "Apply sulfur or potassium bicarbonate-based treatment according to label guidance.", "Avoid overhead irrigation and maintain dry leaf surfaces where possible."],
+            prevention: ["Maintain good ventilation between plants.", "Monitor regularly during warm days and cool nights.", "Use resistant tomato varieties when available."]
+          }
+        ]
+      },
+      wheat: {
+        symptoms: ["yellow leaves", "rust pustules", "powdery coating", "stunted growth", "leaf lesions", "brown streaks", "spike discoloration", "wilting", "black spores", "root rot", "chlorosis", "necrotic patches"],
+        diseases: [
+          {
+            name: "Leaf Rust",
+            cause: "Fungal",
+            description: "Leaf rust appears as orange-brown pustules on leaves and can reduce grain fill in susceptible crops.",
+            symptoms: ["rust pustules", "yellow leaves", "chlorosis", "stunted growth"],
+            treatment: ["Spray a systemic fungicide if disease pressure is high and crop stage justifies control.", "Scout surrounding plants to assess spread across the field.", "Maintain balanced nitrogen levels to avoid overly lush, susceptible growth."],
+            prevention: ["Plant resistant or tolerant wheat varieties.", "Avoid volunteer wheat that can carry inoculum between seasons.", "Use timely sowing windows suited to local disease forecasts."]
+          },
+          {
+            name: "Powdery Mildew of Wheat",
+            cause: "Fungal",
+            description: "Produces white powdery colonies on wheat leaves and stems, especially in dense humid canopies.",
+            symptoms: ["powdery coating", "yellow leaves", "stunted growth", "leaf lesions"],
+            treatment: ["Apply an approved foliar fungicide when infection is increasing rapidly.", "Reduce excess nitrogen applications if the crop is too dense.", "Improve field airflow where agronomically possible."],
+            prevention: ["Select varieties with mildew resistance.", "Avoid excessive seed rates that create dense crop canopies.", "Monitor susceptible fields during cool humid conditions."]
+          }
+        ]
+      },
+      rice: {
+        symptoms: ["leaf lesions", "yellow leaves", "wilting", "brown spots", "stunted growth", "water-soaked streaks", "blighted tips", "sheath rot", "white lesions", "root rot", "neck rot", "leaf drying"],
+        diseases: [
+          {
+            name: "Rice Blast",
+            cause: "Fungal",
+            description: "A destructive fungal disease causing spindle-shaped lesions on leaves and neck rot near panicle emergence.",
+            symptoms: ["leaf lesions", "brown spots", "neck rot", "stunted growth", "leaf drying"],
+            treatment: ["Apply a blast-specific fungicide at the recommended crop stage.", "Drain excess standing water temporarily if agronomically appropriate.", "Remove severely infected plant debris after harvest."],
+            prevention: ["Use blast-resistant rice varieties.", "Avoid excessive nitrogen topdressing.", "Maintain field sanitation and balanced nutrition."]
+          },
+          {
+            name: "Bacterial Leaf Blight",
+            cause: "Bacterial",
+            description: "Begins as water-soaked leaf margins that turn yellow to straw-colored and can spread rapidly in warm wet weather.",
+            symptoms: ["yellow leaves", "water-soaked streaks", "blighted tips", "wilting", "leaf drying"],
+            treatment: ["Improve drainage and avoid injury that helps bacterial entry.", "Use a recommended bactericide or copper-based spray where locally advised.", "Rogue badly affected patches if infection is localized."],
+            prevention: ["Use certified clean seed and resistant varieties.", "Do not overapply nitrogen fertilizer.", "Reduce mechanical injury during field operations."]
+          }
+        ]
+      },
+      grape: {
+        symptoms: ["yellow leaves", "powdery coating", "brown spots", "fruit rot", "leaf curl", "moldy underside", "stunted growth", "leaf lesions", "wilting", "berry cracking", "black lesions", "defoliation"],
+        diseases: [
+          {
+            name: "Downy Mildew",
+            cause: "Fungal",
+            description: "Appears as yellow oil spots on the upper leaf surface with moldy growth underneath in humid vineyard conditions.",
+            symptoms: ["yellow leaves", "moldy underside", "brown spots", "defoliation", "fruit rot"],
+            treatment: ["Spray a downy mildew fungicide according to the vineyard spray schedule.", "Remove infected leaves and clusters where practical.", "Open the canopy with pruning to lower humidity around foliage."],
+            prevention: ["Avoid prolonged leaf wetness through canopy management.", "Use preventive fungicide coverage during disease-favorable weather.", "Clear fallen infected debris after the season."]
+          },
+          {
+            name: "Powdery Mildew of Grape",
+            cause: "Fungal",
+            description: "Produces whitish powdery growth on leaves and berries, often causing berry cracking and reduced fruit quality.",
+            symptoms: ["powdery coating", "leaf curl", "berry cracking", "stunted growth", "black lesions"],
+            treatment: ["Apply sulfur or systemic mildew fungicide at labeled intervals.", "Remove heavily infected bunches to reduce inoculum.", "Increase sunlight penetration with selective canopy thinning."],
+            prevention: ["Begin preventive mildew protection early in the season.", "Avoid shaded overly dense vine growth.", "Plant cultivars with improved mildew tolerance where possible."]
+          }
+        ]
+      },
+      potato: {
+        symptoms: ["yellow leaves", "brown spots", "wilting", "leaf lesions", "root rot", "stem blackening", "tuber scab", "stunted growth", "fruit rot", "dark water-soaked patches", "powdery coating", "sunken lesions"],
+        diseases: [
+          {
+            name: "Late Blight",
+            cause: "Fungal-like Oomycete",
+            description: "A fast-spreading disease causing dark water-soaked patches on leaves and stems, often leading to severe crop loss.",
+            symptoms: ["dark water-soaked patches", "brown spots", "wilting", "leaf lesions", "stem blackening"],
+            treatment: ["Apply a late blight fungicide immediately when symptoms appear.", "Destroy severely infected foliage to reduce spread.", "Harvest carefully and avoid storing infected tubers."],
+            prevention: ["Use certified disease-free seed tubers.", "Avoid prolonged leaf wetness and monitor forecast-based blight warnings.", "Destroy cull piles and volunteer potato plants."]
+          },
+          {
+            name: "Common Scab",
+            cause: "Bacterial",
+            description: "Causes rough corky lesions on potato tubers and is favored by dry soil during tuber formation.",
+            symptoms: ["tuber scab", "sunken lesions", "stunted growth", "yellow leaves"],
+            treatment: ["Maintain even soil moisture during tuber initiation and development.", "Sort affected tubers from healthy ones before storage.", "Adjust soil management to reduce conditions favoring scab."],
+            prevention: ["Use resistant varieties and clean seed stock.", "Avoid liming soil immediately before planting potatoes.", "Rotate with non-host crops to lower pathogen buildup."]
+          }
+        ]
+      }
+    };
+
+    const state = { currentStep: 1, selectedCrop: "", selectedSymptoms: [], currentResults: [], history: [] };
+
+    const cropGrid = document.getElementById("cropGrid");
+    const symptomGrid = document.getElementById("symptomGrid");
+    const resultsContainer = document.getElementById("resultsContainer");
+    const historyList = document.getElementById("historyList");
+    const progressFill = document.getElementById("progressFill");
+    const progressLabel = document.getElementById("progressLabel");
+    const selectionSummary = document.getElementById("selectionSummary");
+    const selectedCropPill = document.getElementById("selectedCropPill");
+    const symptomCropPill = document.getElementById("symptomCropPill");
+    const resultsCropPill = document.getElementById("resultsCropPill");
+    const symptomSearch = document.getElementById("symptomSearch");
+    const symptomCountLabel = document.getElementById("symptomCountLabel");
+    const selectedCountLabel = document.getElementById("selectedCountLabel");
+    const reportOutput = document.getElementById("reportOutput");
+    const themeToggle = document.getElementById("themeToggle");
+
+    function init() {
+      buildLeaves();
+      loadTheme();
+      loadHistory();
+      renderCrops();
+      renderHistory();
+      updateProgress();
+      bindEvents();
+      renderSymptoms();
+      renderResults();
+    }
+
+    function buildLeaves() {
+      const leafLayer = document.getElementById("leafLayer");
+      for (let i = 0; i < 18; i += 1) {
+        const leaf = document.createElement("span");
+        leaf.className = "leaf";
+        leaf.style.left = Math.random() * 100 + "vw";
+        leaf.style.animationDuration = 12 + Math.random() * 18 + "s";
+        leaf.style.animationDelay = "-" + Math.random() * 20 + "s";
+        leaf.style.opacity = 0.08 + Math.random() * 0.22;
+        leaf.style.setProperty("--drift", (Math.random() * 180 - 90).toFixed(0) + "px");
+        leaf.style.transform = "scale(" + (0.7 + Math.random() * 1.3).toFixed(2) + ") rotate(30deg)";
+        leafLayer.appendChild(leaf);
+      }
+    }
+
+    function bindEvents() {
+      document.getElementById("toSymptomsBtn").addEventListener("click", () => goToStep(2));
+      document.getElementById("backToCropsBtn").addEventListener("click", () => goToStep(1));
+      document.getElementById("diagnoseBtn").addEventListener("click", runDiagnosis);
+      document.getElementById("backToSymptomsBtn").addEventListener("click", () => goToStep(2));
+      document.getElementById("restartBtn").addEventListener("click", resetDiagnosis);
+      document.getElementById("exportBtn").addEventListener("click", generateReport);
+      document.getElementById("copyReportBtn").addEventListener("click", copyReport);
+      themeToggle.addEventListener("click", toggleTheme);
+      symptomSearch.addEventListener("input", renderSymptoms);
+    }
+
+    function renderCrops() {
+      cropGrid.innerHTML = cropData.map(crop => `
+        <button type="button" class="crop-card ${state.selectedCrop === crop.id ? "selected" : ""}" data-crop="${crop.id}">
+          <div>
+            <div class="crop-icon">${crop.icon}</div>
+            <div class="crop-name">${crop.name}</div>
+            <div class="crop-desc">${crop.description}</div>
+          </div>
+        </button>
+      `).join("");
+
+      cropGrid.querySelectorAll(".crop-card").forEach(card => {
+        card.addEventListener("click", () => selectCrop(card.dataset.crop));
+      });
+    }
+
+    function selectCrop(cropId) {
+      state.selectedCrop = cropId;
+      state.selectedSymptoms = [];
+      state.currentResults = [];
+      renderCrops();
+      renderSymptoms();
+      renderResults();
+      updateProgress();
+    }
+
+    function renderSymptoms() {
+      const cropId = state.selectedCrop;
+      const query = symptomSearch.value.trim().toLowerCase();
+      const symptoms = cropId ? knowledgeBase[cropId].symptoms : [];
+      const filtered = symptoms.filter(symptom => symptom.toLowerCase().includes(query));
+
+      symptomCountLabel.textContent = cropId ? `${filtered.length} symptoms shown` : "Select a crop to load symptoms";
+      selectedCountLabel.textContent = `${state.selectedSymptoms.length} selected`;
+
+      if (!cropId) {
+        symptomGrid.innerHTML = `<div class="empty-state">Choose a crop in Step 1 to unlock the symptom checklist.</div>`;
+        updateButtons();
+        return;
+      }
+
+      if (!filtered.length) {
+        symptomGrid.innerHTML = `<div class="empty-state">No symptoms matched your search. Try a broader term such as <strong>spots</strong>, <strong>wilt</strong>, or <strong>powdery</strong>.</div>`;
+        updateButtons();
+        return;
+      }
+
+      symptomGrid.innerHTML = filtered.map(symptom => `
+        <label class="symptom-item">
+          <input type="checkbox" value="${symptom}" ${state.selectedSymptoms.includes(symptom) ? "checked" : ""}>
+          <div>
+            <strong>${toTitleCase(symptom)}</strong>
+            <span>Include this observed symptom in the rule evaluation.</span>
+          </div>
+        </label>
+      `).join("");
+
+      symptomGrid.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+        checkbox.addEventListener("change", event => {
+          const symptom = event.target.value;
+          if (event.target.checked) {
+            if (!state.selectedSymptoms.includes(symptom)) state.selectedSymptoms.push(symptom);
+          } else {
+            state.selectedSymptoms = state.selectedSymptoms.filter(item => item !== symptom);
+          }
+          selectedCountLabel.textContent = `${state.selectedSymptoms.length} selected`;
+          updateButtons();
+        });
+      });
+
+      updateButtons();
+    }
+
+    function runDiagnosis() {
+      const cropId = state.selectedCrop;
+      if (!cropId || !state.selectedSymptoms.length) return;
+
+      const facts = new Set(state.selectedSymptoms);
+      const rules = knowledgeBase[cropId].diseases;
+
+      const ranked = rules.map(rule => {
+        let matched = 0;
+        rule.symptoms.forEach(symptom => {
+          if (facts.has(symptom)) matched += 1;
+        });
+
+        const coverage = matched / rule.symptoms.length;
+        const intensity = matched / state.selectedSymptoms.length;
+        const confidence = Math.round(((coverage * 0.72) + (intensity * 0.28)) * 100);
+
+        return {
+          ...rule,
+          matched,
+          confidence,
+          severity: confidence >= 80 ? "Severe" : confidence >= 55 ? "Moderate" : "Mild"
+        };
+      }).filter(result => result.matched > 0)
+        .sort((a, b) => b.confidence - a.confidence)
+        .slice(0, 2);
+
+      state.currentResults = ranked.length ? ranked : [{
+        name: "No strong match found",
+        confidence: 25,
+        severity: "Mild",
+        cause: "Undetermined",
+        description: "The selected symptom pattern does not strongly match the current rule base for this crop.",
+        treatment: ["Inspect the crop again and add more visible symptoms if possible.", "Check environmental conditions such as irrigation, humidity, and nutrient stress.", "Consult a local agronomist if symptoms continue to spread."],
+        prevention: ["Monitor the field daily for new symptoms.", "Keep records of weather, irrigation, and disease history.", "Use clean tools and good field sanitation practices."],
+        matched: 0
+      }];
+
+      goToStep(3);
+      renderResults();
+      saveHistoryEntry();
+      generateReport();
+    }
+
+    function renderResults() {
+      if (!state.currentResults.length) {
+        resultsContainer.innerHTML = `<div class="empty-state">Run the diagnosis engine after selecting a crop and symptoms. The top two matching diseases will appear here with confidence scoring and treatment guidance.</div>`;
+        return;
+      }
+
+      resultsContainer.innerHTML = state.currentResults.map((result, index) => `
+        <article class="result-card" style="animation-delay:${index * 0.1}s">
+          <div class="result-head">
+            <div>
+              <h3 class="disease-name">${result.name}</h3>
+              <div class="badge-row">
+                <span class="badge severity-${result.severity.toLowerCase()}">${result.severity}</span>
+                <span class="badge cause">${result.cause}</span>
+              </div>
+            </div>
+            <div class="meter">
+              <div class="meter-label">
+                <span>Confidence Score</span>
+                <strong>${result.confidence}%</strong>
+              </div>
+              <div class="meter-track"><div class="meter-fill" data-confidence="${result.confidence}"></div></div>
+            </div>
+          </div>
+          <div class="result-body">
+            <div class="info-block">
+              <h4>Description</h4>
+              <p>${result.description}</p>
+            </div>
+            <div class="info-block">
+              <h4>Treatment Plan</h4>
+              <ol>${result.treatment.map(step => `<li>${step}</li>`).join("")}</ol>
+            </div>
+            <div class="info-block">
+              <h4>Prevention Tips</h4>
+              <ul>${result.prevention.map(tip => `<li>${tip}</li>`).join("")}</ul>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      requestAnimationFrame(() => {
+        document.querySelectorAll(".meter-fill").forEach(meter => {
+          meter.style.width = meter.dataset.confidence + "%";
+        });
+      });
+    }
+
+    function goToStep(step) {
+      state.currentStep = step;
+      document.querySelectorAll(".step-content").forEach(panel => {
+        panel.classList.toggle("active", panel.id === `step-${step}`);
+      });
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const labels = { 1: "Step 1 of 3 \u2014 Select a Crop", 2: "Step 2 of 3 \u2014 Choose Symptoms", 3: "Step 3 of 3 \u2014 View Diagnosis" };
+      const widths = { 1: "33%", 2: "66%", 3: "100%" };
+      const crop = cropData.find(item => item.id === state.selectedCrop);
+      progressLabel.textContent = labels[state.currentStep];
+      progressFill.style.width = widths[state.currentStep];
+      selectionSummary.textContent = crop ? `${crop.name} selected${state.selectedSymptoms.length ? ` \u2022 ${state.selectedSymptoms.length} symptoms marked` : ""}` : "No crop selected yet";
+      selectedCropPill.textContent = crop ? `${crop.icon} ${crop.name}` : "No crop selected";
+      symptomCropPill.textContent = crop ? `Crop: ${crop.name}` : "Crop: \u2014";
+      resultsCropPill.textContent = crop ? `Crop: ${crop.name}` : "Crop: \u2014";
+      updateButtons();
+    }
+
+    function updateButtons() {
+      document.getElementById("toSymptomsBtn").disabled = !state.selectedCrop;
+      document.getElementById("diagnoseBtn").disabled = !state.selectedCrop || state.selectedSymptoms.length === 0;
+    }
+
+    function resetDiagnosis() {
+      state.currentStep = 1;
+      state.selectedCrop = "";
+      state.selectedSymptoms = [];
+      state.currentResults = [];
+      symptomSearch.value = "";
+      renderCrops();
+      renderSymptoms();
+      renderResults();
+      reportOutput.value = "";
+      goToStep(1);
+    }
+
+    function generateReport() {
+      if (!state.currentResults.length || !state.selectedCrop) {
+        reportOutput.value = "No diagnosis report available yet. Select a crop, choose symptoms, and run the diagnosis first.";
+        return;
+      }
+
+      const crop = cropData.find(item => item.id === state.selectedCrop);
+      const lines = [
+        "PLANT DISEASE DIAGNOSIS REPORT",
+        "================================",
+        `Crop: ${crop.name}`,
+        `Symptoms Entered: ${state.selectedSymptoms.map(toTitleCase).join(", ")}`,
+        `Generated: ${new Date().toLocaleString()}`,
+        ""
+      ];
+
+      state.currentResults.forEach((result, index) => {
+        lines.push(`Result ${index + 1}: ${result.name}`);
+        lines.push(`Confidence: ${result.confidence}%`);
+        lines.push(`Severity: ${result.severity}`);
+        lines.push(`Cause: ${result.cause}`);
+        lines.push(`Description: ${result.description}`);
+        lines.push("Treatment Steps:");
+        result.treatment.forEach((step, stepIndex) => lines.push(`${stepIndex + 1}. ${step}`));
+        lines.push("Prevention Tips:");
+        result.prevention.forEach((tip, tipIndex) => lines.push(`${tipIndex + 1}. ${tip}`));
+        lines.push("");
+      });
+
+      reportOutput.value = lines.join("\n").trim();
+    }
+
+    async function copyReport() {
+      if (!reportOutput.value) generateReport();
+      try {
+        await navigator.clipboard.writeText(reportOutput.value);
+        const button = document.getElementById("copyReportBtn");
+        const original = button.textContent;
+        button.textContent = "Copied";
+        setTimeout(() => { button.textContent = original; }, 1400);
+      } catch (error) {
+        reportOutput.select();
+        document.execCommand("copy");
+      }
+    }
+
+    function saveHistoryEntry() {
+      const crop = cropData.find(item => item.id === state.selectedCrop);
+      const top = state.currentResults[0];
+      const entry = {
+        crop: crop.name,
+        disease: top.name,
+        confidence: top.confidence,
+        symptoms: [...state.selectedSymptoms],
+        timestamp: new Date().toLocaleString()
+      };
+
+      state.history.unshift(entry);
+      state.history = state.history.slice(0, 5);
+      localStorage.setItem("plantDiagnosisHistory", JSON.stringify(state.history));
+      renderHistory();
+    }
+
+    function loadHistory() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("plantDiagnosisHistory") || "[]");
+        state.history = Array.isArray(saved) ? saved.slice(0, 5) : [];
+      } catch (error) {
+        state.history = [];
+      }
+    }
+
+    function renderHistory() {
+      if (!state.history.length) {
+        historyList.innerHTML = `<div class="empty-state">No diagnosis history yet. Your recent sessions will appear here after you run the expert system.</div>`;
+        return;
+      }
+
+      historyList.innerHTML = state.history.map(entry => `
+        <article class="history-card">
+          <strong>${entry.crop} \u2022 ${entry.disease}</strong>
+          <span>${entry.symptoms.slice(0, 3).map(toTitleCase).join(", ")}${entry.symptoms.length > 3 ? "..." : ""}</span>
+          <div class="history-chip">${entry.confidence}% confidence</div>
+          <small>${entry.timestamp}</small>
+        </article>
+      `).join("");
+    }
+
+    function loadTheme() {
+      const savedTheme = localStorage.getItem("plantDiagnosisTheme");
+      if (savedTheme === "light") document.body.classList.add("light");
+      updateThemeButton();
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("light");
+      localStorage.setItem("plantDiagnosisTheme", document.body.classList.contains("light") ? "light" : "dark");
+      updateThemeButton();
+    }
+
+    function updateThemeButton() {
+      themeToggle.textContent = document.body.classList.contains("light") ? "\u2600\uFE0F Light Mode" : "\uD83C\uDF19 Dark Mode";
+    }
+
+    function toTitleCase(text) {
+      return text.replace(/\b\w/g, char => char.toUpperCase());
+    }
+
+    init();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
